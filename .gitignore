@@ -1,0 +1,29 @@
+# virtual environment
+.venv/
+venv/
+
+# python junk
+__pycache__/
+*.pyc
+
+# generated data (big, and re-creatable by running the scripts)
+data/keypoints/
+data/extraction_log.csv
+
+# downloaded model files (the script re-downloads them)
+models/*.task
+
+# any video files, in case one ends up in the project
+*.mp4
+*.avi
+*.mov
+*.MOV
+*.mkv
+*.zip
+*.rar
+
+# editor and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
