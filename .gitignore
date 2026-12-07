@@ -27,3 +27,6 @@ models/*.task
 .idea/
 .DS_Store
 Thumbs.db
+
+data/dataset.npz
+mediapipe_log.txt

@@ -43,14 +43,28 @@ def label_for(folder_name):
 
 # define a function that works out which person/session a clip belongs to
 def group_id(source, path):
-    # check if the source folder is ucf101 (the spelling ufc/ucf is covered by the first two letters)
+    # check if the source folder is ucf101 (covers the ufc/ucf spelling)
     if source.lower().startswith(("uf", "uc")):
         # ucf101 filenames look like v_lunges_g03_c02.avi, so pull out the class and group number
         m = re.search(r"v_(\w+?)_g(\d+)_", path.name)
         # only continue if the filename matched the pattern
         if m:
-            # build an id like ucf_lunges_g03 so groups from different classes never get mixed up
+            # build an id like ucf_lunges_g03
             return f"ucf_{m.group(1)}_g{m.group(2)}"
+    # handle your own recordings
+    if source.lower() == "own":
+        # the person's name is everything before the first underscore
+        person = path.stem.split("_")[0]
+        # rest clips are split into batches, so rest has more than one group
+        if path.parent.name == "rest":
+            # find the last number in the filename, like 07 in alice_rest_07
+            nums = re.findall(r"\d+", path.stem)
+            # use 1 if the filename has no number
+            num = int(nums[-1]) if nums else 1
+            # batches of 9 clips: clips 1-9 are batch 0, 10-18 batch 1, and so on
+            return f"own_{person}_rest_b{(num - 1) // 9}"
+        # all other own clips are grouped by person
+        return f"own_{person}"
     # for sources without group info, treat each video as its own group
     return f"{source}_{path.stem}"
 
