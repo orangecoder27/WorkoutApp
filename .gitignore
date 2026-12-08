@@ -30,3 +30,9 @@ Thumbs.db
 
 data/dataset.npz
 mediapipe_log.txt
+
+livelog.txt
+live_log.txt
+mediapipe_log.txt
+sessions/
+data/dataset.npz
