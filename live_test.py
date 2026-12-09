@@ -25,11 +25,15 @@ from pose_features import clip_to_windows, WINDOW
 from decision import LabelSmoother
 # import the rep counting logic
 from reps import RepTracker
+# import the session log
+from session import SessionLog
 
 # the project folder
 PROJECT_ROOT = Path(__file__).resolve().parent
 # where the trained model and scaler are saved
 MODEL_DIR = PROJECT_ROOT / "models"
+# where finished session reports are saved
+SESSION_DIR = PROJECT_ROOT / "sessions"
 # run the model once every this many sampled frames (5 frames at 15 fps is about 3 times a second)
 PREDICT_EVERY = 5
 # how many recent predictions are averaged together
@@ -38,7 +42,7 @@ SMOOTH = 5
 THRESHOLD = 0.6
 # how many seconds of continuous "unsure" it takes to switch the label to rest
 HOLD_SECONDS = 3.0
-# below this motion level the person counts as resting (set from motion_stats.py, none switches it off)
+# below this motion level the person counts as resting (calibrated from your live readings)
 MOTION_REST = 0.004
 # pairs of landmark numbers to join with lines when drawing the skeleton
 BONES = [(11, 12), (23, 24), (11, 23), (12, 24), (11, 13), (13, 15), (12, 14), (14, 16),
@@ -75,10 +79,16 @@ def main(camera, width, height):
     smoother = LabelSmoother(classes, step_seconds=PREDICT_EVERY / TARGET_FPS,
                              threshold=THRESHOLD, smooth=SMOOTH,
                              hold_seconds=HOLD_SECONDS, motion_rest=MOTION_REST)
+    # create the rep tracker
+    tracker = RepTracker()
+    # create the session log that records the workout for the report
+    session = SessionLog(step=PREDICT_EVERY / TARGET_FPS)
     # the times of recent sampled frames, used to measure the real sample rate
     sample_times = deque(maxlen=30)
     # what is shown on screen at the start
     label, conf = "warming up", 0.0
+    # the latest motion level, shown on screen and logged
+    motion = 0.0
     # the latest detected skeleton points (none yet)
     last_pts = None
     # a counter of sampled frames
@@ -87,10 +97,6 @@ def main(camera, width, height):
     t0 = time.time()
     next_sample = t0
     last_ts = -1
-    # the latest motion level, shown on screen for calibration
-    motion = 0.0
-    # create the rep tracker
-    tracker = RepTracker()
     # create the pose detector
     with make_landmarker() as lm:
         # keep going until we quit
@@ -166,6 +172,8 @@ def main(camera, width, height):
                         motion = float(np.abs(wins[0][:, 26:52]).mean())
                         # let the smoother decide what to show
                         label, conf = smoother.update(p, motion)
+                    # record this prediction in the session log
+                    session.add(now, label, motion)
             # draw the skeleton on the unflipped frame
             if last_pts is not None:
                 # draw each bone as a line
@@ -192,13 +200,12 @@ def main(camera, width, height):
             # draw the sample rate (it should stay close to 15)
             cv2.putText(shown, f"sample rate: {fps:.1f} fps (target {TARGET_FPS})", (15, 75),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
-            # draw the motion level, so the rest threshold can be calibrated by eye
+            # draw the motion level and the rest threshold
             cv2.putText(shown, f"motion: {motion:.4f} (rest gate {MOTION_REST})", (15, 105),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
-                        # draw the rep count and the signal value used for counting
-                        # draw the exercise being counted, its reps, and the signal value used for counting
+            # the signal value used for counting, or a dash when there is none
             sig = "-" if tracker.signal is None else f"{tracker.signal:.2f}"
-            # the exercise being counted and its total
+            # draw the exercise being counted, its reps, and the signal value
             cv2.putText(shown, f"counting: {tracker.committed or '-'}  reps: {tracker.totals.get(tracker.committed, 0)}   signal: {sig}",
                         (15, 135), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
             # show the window
@@ -211,6 +218,14 @@ def main(camera, width, height):
     cap.release()
     # close the window
     cv2.destroyAllWindows()
+    # save the session report and show a short summary
+    path, report = session.save(SESSION_DIR, tracker.totals)
+    # print where the report was saved
+    print(f"\nsession saved to {path}")
+    # print the total duration
+    print(f"duration {report['duration_s']}s")
+    # print the time spent on each exercise and on rest
+    print("time by label (s):", report.get("time_by_label", {}))
 
 
 # run this block only when the file is run directly
