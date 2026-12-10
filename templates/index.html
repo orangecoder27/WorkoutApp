@@ -1,13 +1,57 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Test Page</title>
-    <link href="{{ url_for('static', filename='styles/style.css') }}" rel="stylesheet" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Smart Workout Mirror</title>
+  <!-- the stylesheet lives in static/styles.css -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
 </head>
 <body>
-    <h1>Test Page</h1>
+  <header>
+    <h1>Smart Workout Mirror</h1>
+    <p id="status">waking the server (this can take a minute on the free plan)...</p>
+  </header>
 
+  <main>
+    <!-- left: the tutorial video that follows the detected exercise -->
+    <section class="panel">
+      <h2>Tutorial</h2>
+      <div class="stage">
+        <video id="tutorial" muted loop playsinline hidden></video>
+        <p id="tutorialMsg">Start a workout, then begin an exercise to see its tutorial here.</p>
+      </div>
+      <p id="tutorialName"></p>
+    </section>
+
+    <!-- right: your webcam, the skeleton, and the live label -->
+    <section class="panel">
+      <h2>You</h2>
+      <div class="stage">
+        <video id="cam" muted playsinline></video>
+        <canvas id="overlay"></canvas>
+        <div id="hud">
+          <div id="hudLabel">-</div>
+          <div id="hudInfo"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="controls">
+    <button id="startBtn" class="primary" disabled>Start workout</button>
+    <button id="stopBtn" disabled>Finish &amp; see report</button>
+  </div>
+
+  <!-- the report: timeline graph and time per exercise -->
+  <section id="report" hidden>
+    <h2>Workout summary</h2>
+    <p id="summary"></p>
+    <svg id="chart" role="img" aria-label="timeline of exercises"></svg>
+    <table id="table"></table>
+  </section>
+
+  <!-- the app logic (loaded as a module because it uses import) -->
+  <script type="module" src="{{ url_for('static', filename='app.js') }}"></script>
 </body>
 </html>

@@ -36,3 +36,6 @@ live_log.txt
 mediapipe_log.txt
 sessions/
 data/dataset.npz
+
+# personal tutorial videos, kept out of the repo
+static/tutorials/*
